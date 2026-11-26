@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<!-- VERSION 9: your own text kept, plus the interactive screenshot walkthrough of the school webshop (7 pages). Screenshots live in the images folder next to this file.
+     If your file does not start with this comment, you are editing an older copy. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title> Liz – Creative Developer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+
+
+/* ===== 1. DESIGN TOKENS =====
+   CSS variables (the --names) store colors and fonts in one place.
+   Change a value here and it updates everywhere it is used via var(--name).
+   --ink = main text, --ink2 = softer text, --acc = pink-red accent, --card = frosted panels. */
+:root{
+  --ink:#4a2f3a;--ink2:#7d5d68;--card:rgba(255,250,246,.66);--line:rgba(120,70,85,.2);
+  --acc:#d9536f;--accink:#fff8f3;--bg:linear-gradient(#fbe3e4,#fff3ea);
+  --serif:'Fraunces',Georgia,'Times New Roman',serif;--sans:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+
+/* NIGHT COLORS: these variables swap to deep plum values when the page is dark.
+   The script sets data-theme="dark" or "light" on <html> from the time of day (see TIME OF DAY in the JavaScript),
+   so the text colors follow the sky. The device's own dark-mode setting only matters for a split second before the script runs. */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --ink:#fbeee9;--ink2:#e7c9d2;--card:rgba(46,26,52,.6);--line:rgba(255,220,230,.22);--bg:linear-gradient(#3a2245,#6b4160);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --ink:#fbeee9;--ink2:#e7c9d2;--card:rgba(46,26,52,.6);--line:rgba(255,220,230,.22);--bg:linear-gradient(#3a2245,#6b4160);color-scheme:dark}
+
+
+/* env(safe-area-inset-...) keeps content clear of phone notches and system bars.
+   box-sizing:border-box makes padding count inside an element's width, which is easier to reason about. */
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:inherit}
+
+
+/* BODY: base font and the gradient shown if WebGL fails. -webkit-font-smoothing makes text crisper on Mac. */
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+
+
+/* CANVAS: the 3D scene. position:fixed + inset:0 pins it behind the whole page; z-index:0 keeps it at the back. */
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+
+
+/* WRAP: the content column. z-index:1 puts it above the canvas; max-width + auto margins center it;
+   clamp(min, preferred, max) makes the side padding grow smoothly with the screen. */
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+
+/* ===== 2. HEADER + HERO =====
+   HEADER: stays at the top while you scroll (position:fixed). Flexbox puts logo left, nav right. */
+header{position:fixed;z-index:5;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 16px) clamp(20px,5vw,48px) 0;display:flex;justify-content:space-between;align-items:center}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:var(--serif);font-size:19px}
+
+
+/* HANKO: the little red stamp. It's a square tilted 5 degrees; display:grid + place-items centers the 桜 in it. */
+.hanko{display:grid;place-items:center;width:30px;height:30px;background:var(--acc);color:var(--accink);border-radius:5px;transform:rotate(-5deg);font:500 16px/1 var(--serif)}
+nav{display:flex;gap:22px;font-size:15px}
+nav a{text-decoration:none;color:var(--ink2)}
+nav a:hover{color:var(--ink)}
+
+/* HERO: first screen. 100svh = full visible screen height (svh handles mobile browser bars). */
+.hero{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-start;padding-top:clamp(110px,17vh,170px)}
+
+
+/* H1 headline: font shorthand = weight / size / line-height / family.
+   clamp(40px, 7vw, 86px) means: never smaller than 40px, never bigger than 86px, otherwise 7% of screen width. */
+h1{font:300 clamp(40px,7vw,86px)/1.04 var(--serif);letter-spacing:-.02em;margin:0 0 22px;max-width:13ch;font-variation-settings:'opsz' 144}
+.lede{max-width:44ch;color:var(--ink2);margin:0 0 30px;font-size:clamp(16px,2vw,19px)}
+.cta{display:flex;gap:14px;flex-wrap:wrap}
+
+
+/* BUTTONS: border-radius:999px makes the pill shape. .ghost is the see-through version (backdrop-filter blurs what is behind it). */
+.btn{display:inline-block;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:500;font-size:15px;background:var(--acc);color:var(--accink)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+
+
+/* VERTICAL TEXT: writing-mode:vertical-rl turns text sideways, the way Japanese can be written. */
+.vert{position:absolute;right:clamp(20px,5vw,48px);top:clamp(110px,17vh,170px);writing-mode:vertical-rl;font:300 15px/1 var(--serif);letter-spacing:.5em;color:var(--ink2)}
+
+
+
+/* ===== 3. SECTIONS =====
+   Shared spacing and headings for Work, About and Contact. */
+section{padding:clamp(70px,12vh,130px) 0}
+h2{font:300 clamp(30px,4.4vw,50px)/1.1 var(--serif);letter-spacing:-.015em;margin:0 0 14px}
+.sub{color:var(--ink2);max-width:46ch;margin:0 0 48px}
+
+
+
+/* ===== 4. WORK: FEATURED PROJECT =====
+   .feat is a two-column grid: the screenshot viewer on the left, the project text on the right (1.7fr / 1fr is about 63% / 37%).
+   min-width:0 lets the grid cells shrink so the scrolling tab row never stretches the page. */
+.feat{display:grid;grid-template-columns:1.7fr 1fr;gap:clamp(28px,5vw,64px);align-items:start}
+.feat>*{min-width:0}
+
+
+/* .shot = the fake browser window. overflow:hidden crops the screenshots to the rounded corners; the soft pink shadow makes it glow. */
+.shot{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card);box-shadow:0 30px 70px -30px rgba(217,83,111,.5)}
+/* .bar = the top strip with three colored dots and an address label, like a real browser. */
+.bar{display:flex;align-items:center;gap:7px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+.bar i{width:10px;height:10px;border-radius:50%;background:#f3b6c3}
+.bar i:nth-child(2){background:#f7d9b5}.bar i:nth-child(3){background:#c9dcb9}
+.url{margin-left:10px;flex:1;min-width:0;padding:3px 12px;border-radius:999px;background:var(--line);color:var(--ink2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+
+/* .view holds the screenshots stacked on top of each other (position:absolute). Only the one with class "on" has opacity 1, and the change fades over .5s.
+   aspect-ratio:2/1 keeps the same shape as the screenshots, and object-fit:cover makes each one fill the box. */
+.view{position:relative;aspect-ratio:2/1;background:var(--line);cursor:pointer}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s ease}
+.view img.on{opacity:1}
+
+
+/* TABS: one pill per page. They scroll sideways on small screens (overflow-x:auto). aria-selected="true" marks the current page and gets the pink fill. */
+.tabs{position:relative;display:flex;gap:8px;margin-top:16px;overflow-x:auto;padding-bottom:6px}
+.tabs button{flex:none;font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.tabs .sep{flex:none;width:1px;background:var(--line);margin:2px 4px}
+.cap{margin-top:10px;min-height:5.5em}
+.cap h4{font:400 20px/1.2 var(--serif);margin:0 0 4px}
+.cap p{margin:0;color:var(--ink2);font-size:15px;max-width:60ch}
+.info h3{font:300 clamp(28px,3.6vw,42px)/1.1 var(--serif);letter-spacing:-.015em;margin:0 0 14px}
+.info p{margin:0 0 6px;color:var(--ink2)}
+.facts{margin:24px 0 20px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;gap:8px}
+.facts div{display:flex;gap:16px}.facts dt{width:64px;color:var(--ink2)}.facts dd{margin:0}
+.note{font-size:14px;font-style:italic}
+
+
+/* SMALL EXPERIMENTS: three equal columns. Each one reuses the .w + .th styles; the .e1/.e2/.e3 classes only change the shape and gradient. */
+.exp-title{font:300 clamp(22px,3vw,30px)/1.2 var(--serif);margin:clamp(70px,10vh,110px) 0 24px}
+.exp{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,3vw,36px);align-items:start}
+.w{display:block;text-decoration:none}
+.w .th{width:100%;aspect-ratio:1;background:var(--g);border:1px solid var(--line);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.w:hover .th{transform:translateY(-6px)}
+.w h3{font:400 22px/1.2 var(--serif);margin:16px 0 4px}
+.w p{margin:0;color:var(--ink2);font-size:15px}
+.e1 .th{border-radius:200px 200px 14px 14px;--g:linear-gradient(#f6c5cf,#fde8de 60%,#c9dcb9)}
+.e2 .th{border-radius:50%;--g:radial-gradient(circle at 50% 42%,#ee8fa2 0 22%,#fdeee6 23% 100%)}
+.e3 .th{border-radius:14px 14px 200px 200px;--g:linear-gradient(#d6e6cb,#f7dfd3 70%,#f3b6c3)}
+
+
+/* ABOUT: two equal columns (1fr 1fr). */
+.about{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,70px)}
+
+
+/* PANEL: the frosted-glass box. A semi-transparent background + backdrop-filter:blur() lets the landscape glow through softly. */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(24px,4vw,44px);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.panel p{margin:0 0 16px}.panel p:last-child{margin:0}
+.skills{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.skills li{padding:6px 16px;border:1px solid var(--line);border-radius:999px;font-size:15px;color:var(--ink2)}
+
+
+.contact{text-align:center;padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+.contact h2{margin-bottom:22px}
+.mail{font:300 clamp(24px,4.5vw,44px) var(--serif);text-decoration:none;border-bottom:1px solid var(--acc)}
+.links{display:flex;gap:22px;justify-content:center;margin-top:28px;color:var(--ink2);font-size:15px}
+.links a{text-decoration:none}
+.links a:hover{color:var(--ink)}
+
+
+/* ENTRANCE ANIMATION: hero items start invisible and slightly low, then the 'in' keyframes fade them up.
+   nth-child adds a delay so they appear one after another. The .js class is added by the script, so without JavaScript everything stays visible. */
+.js .hero .rv{opacity:0;transform:translateY(14px);animation:in 1.1s cubic-bezier(.2,.7,.2,1) forwards}
+.js .hero .rv:nth-child(2){animation-delay:.15s}.js .hero .rv:nth-child(3){animation-delay:.3s}
+@keyframes in{to{opacity:1;transform:none}}
+
+
+/* TIME CONTROL: a small frosted pill fixed to the bottom-left. It shows the hour the sky is displaying,
+   a slider to preview any hour, and a Live button (hidden until you move the slider) to return to your real time.
+   accent-color colors the slider with our pink. */
+.clock{position:fixed;z-index:5;left:clamp(20px,5vw,48px);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--card);border:1px solid var(--line);border-radius:999px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:14px}
+.clock output{min-width:3.2em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.clock input{width:clamp(110px,22vw,200px);accent-color:var(--acc)}
+.clock button{font:inherit;font-size:13px;background:var(--acc);color:var(--accink);border:0;border-radius:999px;padding:3px 12px;cursor:pointer}
+.clock button[hidden]{display:none}
+
+
+/* RESPONSIVE: these rules only apply on screens up to 760px wide (phones). Grids collapse to one column. */
+@media (max-width:760px){
+  nav{gap:16px}.vert{display:none}
+  .feat,.exp{grid-template-columns:1fr}
+  .about{grid-template-columns:1fr}
+}
+
+
+/* ACCESSIBILITY: if the visitor asked their device to reduce motion, switch off the animations. */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}.js .hero .rv{animation:none;opacity:1;transform:none}.w .th,.view img{transition:none}
+}
+</style>
+</head>
+<body>
+
+<!-- The canvas is where the 3D landscape is drawn. aria-hidden hides it from screen readers because it is decoration. -->
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<!-- HEADER: logo (with the 桜 stamp) on the left, navigation links on the right. href="#work" jumps to the element with id="work". -->
+<header>
+  <a class="logo" href="#top"><span class="hanko" aria-hidden="true">桜</span>Louisa Muller</a>
+  <nav aria-label="Main"><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+</header>
+
+<!-- MAIN: all the page content lives here. class="wrap" is the centered column from the CSS. -->
+<main class="wrap" id="top">
+  <!-- HERO: headline, intro text and two buttons. class="rv" marks items that animate in on load. -->
+  <div class="hero">
+    <span class="vert" aria-hidden="true">春の風景</span>
+    <h1 class="rv">Soft sites made by code, made from light and kindness.</h1>
+    <p class="lede rv">I'm a creative developer who loves making fun and complex animated websites. I'm diving into 3D sites and shader-driven experiences that feel calm, sweet and alive.</p>
+    <div class="cta rv"><a class="btn" href="#work">See my projects</a><a class="btn ghost" href="#contact">Say hi!</a></div>
+  </div>
+
+  <!-- WORK: one big featured project, then a row of small experiments. -->
+  <section id="work">
+    <h2>Featured project</h2>
+    <p class="sub">My main school project that I’m proudest of. <br>Currently my only project. Finished 28-10-2026</p>
+    <article class="feat">
+      <div>
+        <!-- SCREENSHOT VIEWER. The .shot box looks like a browser window. All seven screenshots sit inside .view, stacked on top of each other;
+             the one with class="on" is visible and the others are transparent. The small script at the bottom of the page moves the "on" class around. -->
+        <div class="shot">
+          <div class="bar"><i></i><i></i><i></i><span class="url" id="url">localhost / home</span></div>
+          <div class="view" title="Click or swipe for the next page">
+        <img src="images/home.webp" alt="Home page of the shop with a grid of product cards on a pastel landscape background" class="on">
+        <img src="images/information.webp" alt="Information page describing the shop">
+        <img src="images/products.webp" alt="Products table listing all items with stock and prices">
+        <img src="images/register.webp" alt="Registration form">
+        <img src="images/login.webp" alt="Login form">
+        <img src="images/products-member.webp" alt="Products table for a logged-in user with export buttons and a cart counter">
+        <img src="images/cart.webp" alt="Shopping cart with quantity buttons and a checkout button">
+          </div>
+        </div>
+
+
+        <!-- One button per page. The data-... attributes hold the address label, caption title and caption text that the script shows when you click. -->
+        <div class="tabs" role="tablist" aria-label="Pages of the project">
+      <button type="button" role="tab" aria-selected="true" data-url="localhost / home" data-title="Home" data-text="The landing page: a welcome message and a grid of product cards, each with a photo, name, star rating, price and a + button to add it to the cart.">Home</button>
+      <button type="button" role="tab" aria-selected="false" data-url="localhost / information" data-title="Information" data-text="The about page: the story and mission of the shop, plus contact details.">Information</button>
+      <button type="button" role="tab" aria-selected="false" data-url="localhost / products" data-title="Products" data-text="A full product table with name, stock, description and price, and a + button on every row.">Products</button>
+      <button type="button" role="tab" aria-selected="false" data-url="localhost / register" data-title="Register" data-text="The sign-up form: username, email, password and password confirmation, with a link to log in instead.">Register</button>
+      <button type="button" role="tab" aria-selected="false" data-url="localhost / login" data-title="Log in" data-text="A simple login form with username and password.">Log in</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" role="tab" aria-selected="false" data-url="localhost / products (logged in)" data-title="Products, logged in" data-text="Once you are logged in, the products page also gets Export PDF and Export Excel buttons, and the navigation shows a cart counter and your username.">Products (logged in)</button>
+      <button type="button" role="tab" aria-selected="false" data-url="localhost / cart (logged in)" data-title="Shopping cart" data-text="The cart lists the chosen products with price and quantity. The - and + buttons change the amounts, and the checkout button (Afrekenen) finishes the order.">Cart</button>
+        </div>
+        <div class="cap" aria-live="polite"><h4 id="capTitle">Home</h4><p id="capText">The landing page: a welcome message and a grid of product cards, each with a photo, name, star rating, price and a + button to add it to the cart.</p></div>
+      </div>
+      <div class="info">
+        <h3>Liz’s Boutique</h3>
+        <p>A pastel/japanese inspired webshop for a fashion boutique, built for a school project. Visitors can browse products, register and log in, fill a cart, and export the product list to PDF or Excel but only as an admin/mod.</p>
+        <dl class="facts">
+          <div><dt>Role</dt><dd>Student Developer</dd></div>
+          <div><dt>Tools</dt><dd>Ai enhancement</dd></div>
+          <div><dt>Language</dt><dd> HTML, CSS, PHP, JS, JSON, MYSQLI</dd></div>
+          <div><dt>Year</dt><dd>Year 1 & 2, Yonder</dd></div>
+        </dl>
+
+
+        <!-- No live link on purpose: the project only runs on my own computer, so these are screenshots of it running. -->
+        <p class="note">Screenshots of the project running on my computer. A live demo isn’t available.</p>
+      </div>
+    </article>
+  </section>
+
+
+  <!-- ABOUT: a short intro on the left, a frosted panel with your bio and skill pills on the right. -->
+  <section id="about">
+    <div class="about">
+      <div>
+        <h2>A little about me</h2>
+        <p class="sub" style="margin:0">Based in Tilburg. I like fun interfaces with memorable content, and I learn to write my own shaders whenever I can.</p>
+      </div>
+      <div class="panel">
+        <p>I really enjoy learning and working with shaders, learning 3d designs and learning blender. I have fun learning anything complicated and I'm willing to learn anything. Like I always say; "If it's cute and time consuming, count me in!"</p>
+        <ul class="skills" aria-label="Skills"><li>Three.js</li><li>Motion design</li><li>WebGPU</li><li>TypeScript</li><li>Blender</li><li>Animation</li><li>JS</li><li>CSS</li><li>HTML</li><li>PHP</li><li>MYSQLI</li><li>JSON(learning)</li></ul>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- CONTACT: your email as a big link. mailto: opens the visitor's email app. -->
+  <section id="contact" class="contact">
+    <h2>Let’s make something fun & chaotic together.</h2>
+    <a class="mail" href="mailto:Louisasophie2008@gmail.com">Louisasophie2008@gmail.com</a>
+    <div class="links"><a href="https://github.com/LizzieCodingg">GitHub</a><a href="https://www.linkedin.com/in/louisa-müller-64b39a3ab?utm_source=share_via&utm_content=profile&utm_medium=member_ios">LinkedIn</a><a href="https://www.instagram.com/pinkzerelia?dlrf=MTE0YnowNXZxZXVoeQ%3D%3D&utm_source=qr">Instagram</a></div>
+  </section>
+</main>
+
+
+<!-- TIME OF DAY CONTROL: shows the time the sky is displaying. Drag the slider to preview any hour; "Live" returns to your real local time. -->
+<div class="clock" role="group" aria-label="Time of day">
+  <output id="todOut" for="tod">12:00</output>
+  <input id="tod" type="range" min="0" max="24" step="0.01" value="12" aria-label="Time of day">
+  <button id="todLive" type="button" hidden>Live</button>
+</div>
+
+
+<!-- ===== JAVASCRIPT =====
+     This first script loads Three.js, a library that makes WebGL (3D in the browser) much easier. It is downloaded from a CDN. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Tells the CSS that JavaScript is running (so the entrance animation can safely start hidden).
+document.documentElement.classList.add('js');
+// Everything below is wrapped in (function(){ ... })(); so its variables do not leak out and clash with anything else.
+(function(){
+
+
+
+// ---------- SHADERS ----------
+// A shader is a tiny program that runs on your graphics card, once per vertex or once per pixel.
+// There are two kinds, written in GLSL (a C-like language) and stored here as plain text strings:
+//   VERTEX shader   = decides where shapes go on screen.
+//   FRAGMENT shader = decides the color of every pixel.
+// BACKGROUND vertex shader: the background is one flat rectangle covering the screen, so this just places its corners.
+const VS_BG='void main(){gl_Position=vec4(position.xy,0.,1.);}';
+// BACKGROUND fragment shader: this paints the whole landscape, one pixel at a time, 60 times per second.
+// No images are used. Every shape is calculated with math.
+const FS_BG=`precision highp float;
+ // UNIFORMS = values that JavaScript sends into the shader each frame:
+ // uT = time in seconds, uS = scroll progress (0 to 1), uTod = time of day in hours (0 to 24, so 17.5 = 5:30 pm),
+ // uR = screen size in pixels, uM = smoothed mouse position (-1 to 1).
+uniform float uT,uS,uTod;uniform vec2 uR,uM;
+// h() = a cheap random number from any input (the same input always gives the same output).
+// n1() = smooth 1D noise built from h(). fb() = layers of n1 at different scales (fractal noise), which looks like natural hills.
+// n2() = the same idea in 2D, used for clouds.
+float h(float n){return fract(sin(n*127.1)*43758.5453);}
+float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
+float fb(float x){return n1(x)*.55+n1(x*2.3+7.)*.3+n1(x*5.1+3.)*.15;}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(h(i.x+i.y*57.),h(i.x+1.+i.y*57.),f.x),mix(h(i.x+(i.y+1.)*57.),h(i.x+1.+(i.y+1.)*57.),f.x),f.y);}
+// hy() = height of a hill at position x. b = base height, a = how tall the bumps are, f = how wide, s = a seed so each hill differs.
+float hy(float x,float b,float a,float f,float s){return b+a*fb(x*f+s);}
+// hill() = paints one hill color over what is already drawn. y = hill height here, ly = this pixel's height.
+// smoothstep gives a slightly soft edge, and the color gets a little darker toward the bottom for depth.
+vec3 hill(vec3 col,float y,float ly,vec3 c){
+ float m=smoothstep(.003,-.003,ly-y);
+ vec3 cc=mix(c,c*.9,smoothstep(0.,.14,y-ly));
+ return mix(col,cc,m);}
+// ---------- JAPANESE VILLAGE SHAPES ----------
+// Each function below draws one kind of building onto col and returns the new color.
+// q = this pixel's position relative to the ground at the middle of the building (x sideways, y up). s = size.
+// lt = the light color of the current time of day, nightw = how dark it is (windows glow when it is dark).
+// Every shape is built from step(), which gives 1 inside a range and 0 outside it. Multiplying steps together makes a rectangle.
+
+// roofShape(): a curved Japanese roof. W = half width at the eaves, H = height. Returns 1 inside the roof, 0 outside.
+// pow(...,1.6) bends the sides inward (a gentle concave curve), and the yy line lifts the eave tips upward like a real temple roof.
+float roofShape(vec2 q,float W,float H){
+ float yy=q.y-.12*H*pow(clamp(abs(q.x)/W,0.,1.),3.);
+ float t=yy/H;
+ float hw=W*pow(clamp(1.-t,0.,1.),1.6);
+ return step(0.,yy)*step(yy,H)*step(abs(q.x),hw);
+}
+// house(): a cream plaster house with a curved roof. sd (random) picks the style: half of the houses get a second floor,
+// and the roof is either rose or slate-lilac. The paper windows glow warm at night.
+vec3 house(vec3 col,vec2 q,float s,float sd,vec3 lt,float nightw){
+ float bw=.016*s,bh=.018*s;
+ vec3 wall=vec3(.98,.92,.85)*lt;
+ vec3 roofC=mix(vec3(.86,.42,.47),vec3(.52,.47,.68),step(.5,fract(sd*7.)))*lt;
+ vec3 glowC=mix(wall*.88,vec3(1.,.8,.45),nightw);
+ float two=step(.5,sd);
+ // Lower floor. It starts below the ground line (-.02) so the house never floats on a slope.
+ col=mix(col,wall,step(abs(q.x),bw)*step(-.02,q.y)*step(q.y,bh));
+ float win=step(.3*bw,abs(q.x))*step(abs(q.x),.7*bw)*step(.35*bh,q.y)*step(q.y,.75*bh);
+ col=mix(col,glowC,win);
+ // First roof. For two-floor houses it is a short skirt roof (mix picks .35 instead of .8 of the floor height).
+ col=mix(col,roofC,roofShape(q-vec2(0.,bh),1.7*bw,mix(.8,.35,two)*bh));
+ // Upper floor (only when two = 1): narrower, with its own window and a second, smaller roof on top.
+ col=mix(col,wall,two*step(abs(q.x),.68*bw)*step(1.12*bh,q.y)*step(q.y,1.9*bh));
+ col=mix(col,glowC,two*step(abs(q.x),.25*bw)*step(1.35*bh,q.y)*step(q.y,1.7*bh));
+ col=mix(col,roofC,two*roofShape(q-vec2(0.,1.9*bh),1.3*bw,.7*bh));
+ return col;
+}
+// pagoda(): a three-tier pagoda. The loop draws one tier per pass: each is a little narrower than the one below, with its own curved roof.
+vec3 pagoda(vec3 col,vec2 q,float s,vec3 lt,float nightw){
+ vec3 wall=vec3(.98,.9,.84)*lt,roofC=vec3(.52,.47,.68)*lt;
+ for(int i=0;i<3;i++){
+  float f=float(i);
+  float bw=(.012-.0025*f)*s,bh=.012*s,y0=f*.024*s;
+  col=mix(col,wall,step(abs(q.x),bw)*step(y0-.02*s*(1.-min(f,1.)),q.y)*step(q.y,y0+bh));
+  col=mix(col,mix(wall*.88,vec3(1.,.8,.45),nightw),step(abs(q.x),bw*.3)*step(y0+.3*bh,q.y)*step(q.y,y0+.8*bh));
+  col=mix(col,roofC,roofShape(q-vec2(0.,y0+bh),bw*2.1,.011*s));
+ }
+ // The thin spire (finial) on top.
+ return mix(col,vec3(.8,.7,.55)*lt,step(abs(q.x),.0009*s)*step(.066*s,q.y)*step(q.y,.084*s));
+}
+// torii(): a vermilion shrine gate: two pillars, a lower beam (nuki) and an upper beam (kasagi) whose ends curve up.
+vec3 torii(vec3 col,vec2 q,float s,vec3 lt){
+ float W=.02*s,H=.036*s,pw=.0032*s;
+ float pill=step(abs(abs(q.x)-W*.78),pw)*step(-.02,q.y)*step(q.y,H);
+ float k=pow(abs(q.x)/(W*1.3),3.);
+ float top=step(abs(q.x),W*1.3)*step(H*.92+.06*H*k,q.y)*step(q.y,H*1.06+.08*H*k);
+ float nuki=step(abs(q.x),W*.9)*step(H*.68,q.y)*step(q.y,H*.76);
+ return mix(col,vec3(.9,.3,.34)*lt,max(pill,max(top,nuki)));
+}
+// tree(): a sakura tree: a thin trunk and a canopy made of three overlapping soft circles, lighter on top.
+vec3 tree(vec3 col,vec2 q,float s,vec3 lt){
+ float trunk=step(abs(q.x),.0016*s)*step(-.02,q.y)*step(q.y,.016*s);
+ float c1=smoothstep(.0215*s,.0195*s,length(q-vec2(0.,.03*s)));
+ float c2=smoothstep(.0155*s,.0135*s,length(q-vec2(-.012*s,.024*s)));
+ float c3=smoothstep(.0155*s,.0135*s,length(q-vec2(.013*s,.025*s)));
+ float can=max(c1,max(c2,c3));
+ col=mix(col,vec3(.5,.36,.38)*lt,trunk);
+ col=mix(col,vec3(.97,.68,.78)*lt,can);
+ return mix(col,vec3(1.,.84,.89)*lt,can*smoothstep(0.,.02*s,q.y-.028*s)*.6);
+}
+void main(){
+ // main() runs for every pixel. uv = this pixel's position from 0 to 1. a = screen aspect ratio. p = uv corrected so circles stay round.
+ // Colors are vec3(red, green, blue) from 0 to 1. col is built up by painting layers on top of each other, back to front.
+ vec2 uv=gl_FragCoord.xy/uR;float a=uR.x/uR.y;vec2 p=vec2(uv.x*a,uv.y);float sc=uS;
+ // TIME OF DAY. uTod is the hour (0 to 24). e = how high the sun is: +1 at noon, 0 at sunrise and sunset (6:00 and 18:00), -1 at midnight.
+ // It is a sine wave, because the sun takes 12 hours to climb from the east horizon, over the top, down to the west horizon.
+ float e=sin(mod(uTod-6.,24.)/12.*3.14159);
+ // Three "moods" as numbers from 0 to 1: dayw = how much it feels like day, nightw = how much like night,
+ // tw = twilight, which is 1 exactly at sunrise/sunset and fades away from it (exp makes a smooth bump).
+ float dayw=smoothstep(-.12,.3,e);
+ float nightw=1.-dayw;
+ float tw=exp(-e*e*18.);
+ // SKY colors for each mood. hor = near the horizon, zen = high up (zenith). Edit these vec3 colors to restyle the sky.
+ vec3 horD=vec3(1.,.95,.91),zenD=vec3(.98,.79,.83);   // day: cream and pink
+ vec3 horN=vec3(.22,.16,.36),zenN=vec3(.08,.07,.2);    // night: plum and deep navy
+ vec3 horT=vec3(1.,.66,.55),zenT=vec3(.62,.5,.78);     // sunrise and sunset: peach and lilac
+ // g = 0 at the horizon, 1 at the top of the sky. We blend night and day, then add twilight on top.
+ float g=smoothstep(.15,1.,uv.y);
+ vec3 hor=mix(mix(horN,horD,dayw),horT,tw*.85);
+ vec3 zen=mix(mix(zenN,zenD,dayw),zenT,tw*.85);
+ vec3 col=mix(hor,zen,g);
+ // STARS: only at night and high in the sky. The screen is cut into a grid and some cells get one tiny star at a random spot.
+ // The twinkle is very slow and gentle on purpose, so it never strains the eyes.
+ vec2 sg=p*55.;
+ vec2 sid=floor(sg);
+ float sr=h(sid.x*7.13+sid.y*13.7);
+ vec2 spos=vec2(h(sr*91.),h(sr*57.))*.6+.2;
+ float star=step(.965,sr)*smoothstep(.12,0.,length(fract(sg)-spos))*(.75+.25*sin(uT*.6+sr*40.));
+ col+=vec3(1.,.95,.9)*star*nightw*smoothstep(.4,.75,uv.y);
+ // SUN: ts runs from 0 (6:00, east side) to 1 (18:00, west side). Its height is .2+.46*e, so it rises from behind the hills and sets behind them.
+ // d = distance from this pixel to the sun's center. The mouse still nudges it a tiny bit for depth.
+ float ts=mod(uTod-6.,24.)/12.;
+ vec2 sp=vec2(a*(.12+.76*ts)+uM.x*.02,.2+.46*e+uM.y*.01);
+ float d=length(p-sp);
+ // Sun color: soft red by day, deeper orange near the horizon (tw). The glow is warmer at sunset and fades once the sun is well below the horizon.
+ vec3 sunC=mix(vec3(.93,.42,.5),vec3(1.,.48,.32),tw);
+ col=mix(col,mix(vec3(1.,.87,.85),vec3(1.,.7,.5),tw),smoothstep(.5,0.,d)*.6*smoothstep(-.35,.05,e));
+ col=mix(col,sunC,smoothstep(.118,.108,d));
+ // MOON: follows the same arc 12 hours later (rises at 18:00, sets at 6:00). em = its height.
+ // It is drawn as a crescent: a pale disc with a second, slightly shifted disc cut out of it.
+ float tm=mod(uTod-18.,24.)/12.;
+ float em=sin(tm*3.14159);
+ vec2 mp=vec2(a*(.12+.76*tm),.2+.46*em);
+ float md=length(p-mp);
+ float moonVis=smoothstep(0.,.25,em)*(1.-dayw);
+ float moon=smoothstep(.052,.046,md)*(1.-smoothstep(.046,.04,length(p-mp-vec2(.02,.012))));
+ col+=vec3(.5,.45,.7)*smoothstep(.35,0.,md)*.18*moonVis;
+ col=mix(col,vec3(.97,.94,.88),moon*moonVis);
+ // LIGHT on the land: blue-violet moonlight at night, full color by day, a warm pink glow at sunrise and sunset.
+ // Every hill and house color below is multiplied by lt, which is how the whole landscape changes mood with the hour.
+ vec3 lt=mix(vec3(.42,.4,.72),vec3(1.),dayw);
+ lt=mix(lt,vec3(1.,.82,.8),tw*.5);
+ // CLOUDS: noise stretched sideways and slowly scrolled with time (uT), faded out near the top and bottom of the sky.
+ float c=n2(vec2(p.x*2.2+uT*.02,p.y*7.))*smoothstep(.34,.66,uv.y)*smoothstep(1.,.62,uv.y);
+ // Clouds are white by day, rosy at sunrise/sunset and dark violet at night.
+ col=mix(col,mix(mix(vec3(.3,.26,.46),vec3(1.,.97,.95),dayw),vec3(1.,.8,.75),tw*.7),smoothstep(.45,.8,c)*.55);
+ // MOUNTAIN: a flat-topped cone shape (abs() mirrors both sides) with a little noise. The top turns white for snow.
+ float fx=p.x-a*.3-uM.x*.01;
+ float rd=.24+sc*.03+min(max(0.,.23-abs(fx)*.46),.2)+.01*fb(fx*9.);
+ vec3 mc=mix(vec3(.88,.78,.86),vec3(1.,.96,.95),smoothstep(.40,.44,uv.y))*lt;
+ col=hill(col,rd,uv.y,mc);
+ // HILLS: four layers from far to near. Each gets its own mouse offset (x1 to x4); nearer layers move more, which creates parallax depth.
+ // Scroll (sc) lifts the hills as you scroll down.
+ float x1=p.x+uM.x*.01,x2=p.x+uM.x*.02,x3=p.x+uM.x*.035,x4=p.x+uM.x*.05;
+ col=hill(col,hy(x1,.27+sc*.02,.07,1.6,3.),uv.y,vec3(.93,.83,.87)*lt);
+ float y2=hy(x2,.2+sc*.04,.06,2.,11.);
+ col=hill(col,y2,uv.y,vec3(.82,.89,.78)*lt);
+ // VILLAGE on the second hill. The hill is cut into cells (w wide) and each cell gets one random thing, chosen by r1 (a random number from 0 to 1):
+ // under .08 = empty, up to .2 = sakura tree, up to .225 = torii gate, up to .94 = a house (most cells), and above .94 = a pagoda (rare).
+ // yg: we only draw village pieces above the hill's real surface at this pixel (y2), so nothing pokes through the hill.
+ float w=.07,id=floor(x2/w),cx=(id+.5)*w;
+ float r1=h(id*3.7);
+ vec2 q=vec2(x2-cx-(h(id*9.1)-.5)*.02,uv.y-hy(cx,.2+sc*.04,.06,2.,11.)-.002);
+ float s=.7+h(id*5.3)*.5;
+ vec3 vc=col;
+ if(r1>.94) vc=pagoda(vc,q,s*1.35,lt,nightw);
+ else if(r1>.225) vc=house(vc,q,s,h(id*1.9),lt,nightw);
+ else if(r1>.2) vc=torii(vc,q,s*1.2,lt);
+ else if(r1>.08) vc=tree(vc,q,s,lt);
+ col=mix(col,vc,step(y2-.0005,uv.y));
+ 
+ // The front two hills are drawn after the village, so they cover the bottoms of the houses.
+ float y3=hy(x3,.1+sc*.07,.05,2.6,23.);
+ col=hill(col,y3,uv.y,vec3(.68,.82,.66)*lt);
+ // A few bigger, closer houses and trees on the third hill (same idea, larger cells and sizes) to give the village depth.
+ float w3=.11,id3=floor(x3/w3),cx3=(id3+.5)*w3;
+ float r3=h(id3*7.7+3.);
+ vec2 q3=vec2(x3-cx3-(h(id3*4.1)-.5)*.03,uv.y-hy(cx3,.1+sc*.07,.05,2.6,23.)-.002);
+ float s3=1.05+h(id3*2.9)*.35;
+ vec3 vc3=col;
+ if(r3>.6) vc3=house(vc3,q3,s3,h(id3*6.1),lt,nightw);
+ else if(r3>.42) vc3=tree(vc3,q3,s3,lt);
+ col=mix(col,vc3,step(y3-.0005,uv.y));
+ col=hill(col,hy(x4,.03+sc*.1,.035,3.2,41.),uv.y,vec3(.56,.73,.56)*lt);
+ // FILM GRAIN: tiny random noise on every pixel makes soft gradients feel like paper and stops color banding.
+ col+=(h(uv.x*91.+uv.y*57.+fract(uT))-.5)*.014;
+ // Final output: red, green, blue, alpha (1 = fully opaque).
+ gl_FragColor=vec4(col,1.);
+}`;
+
+
+
+// ---------- PETALS ----------
+// Petals are drawn as 'points' (square dots), one per petal. The fragment shader below cuts each dot into a petal shape.
+// What makes them feel real instead of flat confetti:
+//   1) DEPTH: every petal has a distance from the camera. Close ones are bigger, softer and a bit faster; far ones are small, crisp and paler.
+//   2) TUMBLING: petals slowly flip in 3D, so they get thin when seen edge-on and show their back side.
+//   3) BREEZE: a very slow wave of wind passes through the air so petals sway together, like a real gust.
+//   4) GRADIENT: each petal is deeper pink near the notch and pale at the tip.
+//   5) TIME OF DAY: petals turn a cold lilac and glow softly at night, and turn warm peach around sunrise and sunset.
+// The mouse and scrolling have no effect on petals. Everything depends only on time.
+// PETAL vertex shader: aH holds 4 random numbers per petal (set in JavaScript): x = column, y = start height, z = depth, w = personality.
+const VS_P=`attribute vec4 aH;
+// UNIFORMS: uT = time in seconds, uDpr = pixel density, uK = size scale for the screen height.
+uniform float uT,uDpr,uK;
+// VARYINGS = values passed on to the fragment shader: vR = rotation, vT = tumble angle, vA = opacity, vC = personality, vD = depth.
+varying float vR,vA,vC,vD,vT;
+void main(){
+ // d = depth from 0 (far away) to 1 (close to the camera). It controls size, speed, blur and brightness.
+ float d=aH.z;
+ // Fall speed. Close petals fall slightly faster than far ones (this is parallax). Both are slow: about 35 to 80 seconds to cross the screen.
+ float sp=.028+d*.04;
+ // y = height. mod() wraps the petal back to the top after it leaves the bottom, so they fall forever.
+ float y=1.15-mod(aH.y*2.3+uT*sp,2.3);
+ // BREEZE: a slow wave that travels through the air (uT*.12 is its speed, y*1.6 makes petals at different heights sway at different moments).
+ // .05 is how far the wind pushes them. Set it to 0. for no wind. Close petals are pushed a little more.
+ float breeze=sin(uT*.12+y*1.6)*.05*(.4+d);
+ // Each petal also has its own tiny flutter so they never move in sync.
+ float flutter=sin(uT*.35*(.6+aH.w)+aH.w*30.)*.025;
+ float x=aH.x*2.2-1.1+breeze+flutter;
+ gl_Position=vec4(x,y,0.,1.);
+ // Size in pixels: from 6 (far) to 34 (close). d*d makes most petals small, with a few big ones in front.
+ // The sprite is 1.6x bigger than the petal itself, to leave empty room around the petal for the night glow.
+ // (The fragment shader shrinks the petal back to its normal size inside the sprite.)
+ gl_PointSize=mix(6.,34.,d*d)*uDpr*uK*1.6;
+ // Angles are wrapped with mod(..., 6.2832) (one full circle) before going to the fragment shader.
+ // Without this the angle grows forever and phone GPUs lose precision after a few minutes, which causes flicker.
+ // vR = slow spin around the petal's center. vT = slow tumble (flip), a full flip takes about 7 to 18 seconds.
+ vR=mod(uT*(.1+aH.w*.2)+aH.x*6.,6.2832);
+ vT=mod(uT*(.35+aH.w*.5)+aH.x*20.,6.2832);
+ vC=aH.w;vD=d;
+ // Opacity = fade near the top and bottom edges, times a fade-in at page load (petals appear one by one over about 5 seconds),
+ // times depth (far petals are a bit more see-through).
+ float edge=smoothstep(1.2,.92,abs(y));
+ float intro=smoothstep(0.,1.,(uT-aH.w*4.)/3.);
+ vA=edge*intro*mix(.55,.8,d);
+}`;
+
+
+// PETAL fragment shader: decides the color of each pixel inside a petal's square.
+const FS_P=`precision mediump float;
+// uTod = time of day in hours (0 to 24), the same value the sky uses.
+uniform float uTod;
+varying float vR,vA,vC,vD,vT;
+void main(){
+ // c = this pixel's position inside the square, centered on 0 (from -.5 to .5).
+ // The *1.6 shrinks the petal back to normal size inside its larger sprite. The spare room around it is used for the glow.
+ vec2 c=(gl_PointCoord-.5)*1.6;
+ // Rotate c by the petal's spin angle (a 2x2 rotation matrix made from sin and cos).
+ float s=sin(vR),co=cos(vR);
+ c=mat2(co,-s,s,co)*c;
+ // r = distance from the center of the sprite, measured now (before the tumble squashes c). The glow below uses it to make a round halo.
+ float r=length(c);
+ // TUMBLE: face = 1 when the petal faces us, 0 when seen edge-on, negative when we see its back.
+ // Dividing c.x by a smaller number makes the petal look narrower, so it thins out as it flips.
+ float face=cos(vT);
+ c.x/=.3+.7*abs(face);
+ // e = distance from the center, stretched so the shape is an oval.
+ float e=length(c*vec2(1.7,1.));
+ // DEPTH OF FIELD: 'soft' is how blurry the edge is. Close petals (vD near 1) are soft like an out-of-focus camera, far ones are crisp.
+ float soft=mix(.04,.2,vD*vD);
+ float body=smoothstep(.5,.5-soft,e);
+ // cut = the small notch at one end of the petal, like a real sakura petal.
+ float cut=smoothstep(.07,.02,abs(c.x))*smoothstep(.2,.38,c.y);
+ // COLOR: pale pink at the tip, deeper pink toward the notch. vC makes every petal's shade a little different.
+ vec3 deep=vec3(.93,.45,.6),light=vec3(1.,.86,.9);
+ vec3 col=mix(light,deep,smoothstep(-.3,.45,c.y)*(.5+.5*vC));
+ // The back side of the petal (face below 0) is a bit darker, so you can tell when it has flipped.
+ col=mix(col,deep*.9,step(face,0.)*.35);
+ // TIME OF DAY: the same sun-height math as the sky shader. el = +1 at noon, 0 at sunrise/sunset, -1 at midnight.
+ // (It is called el, not e, because e is already used above for the petal's oval shape.)
+ // cool = how night-like it is (but not during sunset). tw = how close we are to sunrise or sunset.
+ float el=sin(mod(uTod-6.,24.)/12.*3.14159);
+ float nightw=1.-smoothstep(-.12,.3,el);
+ float tw=exp(-el*el*18.);
+ float cool=nightw*(1.-tw);
+ // Far petals fade toward a haze color: cream by day, a cold lilac at night.
+ col=mix(mix(vec3(1.,.93,.92),vec3(.7,.68,.88),cool),col,.55+.45*vD);
+ // TINT: multiply the color. At night: less red and more blue = cold lilac petals.
+ // At sunrise and sunset: more red and less blue = warm peach petals. By day both do nothing.
+ col*=mix(vec3(1.),vec3(.88,.9,1.12),cool);
+ col*=mix(vec3(1.),vec3(1.08,.95,.82),tw*.8);
+ // At night petals look a little self-lit (30% brighter), as if they catch the moonlight.
+ col*=1.+.3*cool;
+ // GLOW: a soft halo around each petal, drawn in the empty room of the sprite. glow = 1 in the center, fading to 0 at the edge (squared to be softer).
+ // ha = how strong the halo is: strong icy lilac at night, a faint warm gold at sunset, nothing during the day. Close petals glow more.
+ float glow=smoothstep(.75,.1,r);glow*=glow;
+ float ha=glow*(.6*cool+.15*tw)*(.5+.5*vD);
+ vec3 haloC=mix(vec3(1.,.75,.5),vec3(.72,.7,1.),cool/(cool+tw*.5+.001));
+ // Output: the petal color on the petal, the halo color around it. Opacity = whichever is stronger, times the opacity from the vertex shader.
+ float pa=body*(1.-cut);
+ gl_FragColor=vec4(mix(haloC,col,pa),max(pa,ha)*vA);
+}`;
+
+
+
+// ---------- THREE.JS SETUP ----------
+// Find the canvas and create the renderer (the thing that draws to it). The try/catch means that if the device cannot do WebGL, the page still works with the CSS gradient.
+const cv=document.getElementById('gl');
+let r;
+try{r=new THREE.WebGLRenderer({canvas:cv,antialias:false})}catch(e){return}
+const dpr=Math.min(window.devicePixelRatio||1,2);r.setPixelRatio(dpr);
+// A scene holds objects. An orthographic camera is flat (no perspective), which suits a 2D-looking backdrop.
+// dpr = device pixel ratio, so the picture is sharp on retina screens (capped at 2 for performance).
+const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+// U = the uniforms object. Changing U.uT.value in JavaScript changes uT inside the shader on the next frame.
+// The mesh below is a flat 2x2 plane that fills the screen; the background shader paints onto it.
+const U={uT:{value:0},uS:{value:0},uTod:{value:12},uR:{value:new THREE.Vector2(1,1)},uM:{value:new THREE.Vector2()}};
+const bg=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({vertexShader:VS_BG,fragmentShader:FS_BG,uniforms:U,depthTest:false,depthWrite:false}));
+bg.frustumCulled=false;scene.add(bg);
+
+
+// PETAL DATA: N = number of petals. Each gets 4 random numbers (aH) that the vertex shader turns into position, speed, size and rotation.
+// Try changing 110 to 60 or 250 and refresh to see the difference.
+const N=110,g=new THREE.BufferGeometry(),aH=new Float32Array(N*4);
+for(let i=0;i<aH.length;i++)aH[i]=Math.random();
+g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));
+g.setAttribute('aH',new THREE.BufferAttribute(aH,4));
+// pU = uniforms for the petals: the shared time (uT), pixel density (uDpr) and a size scale (uK) that size() below keeps updated.
+// uTod is shared with the sky, so petals and sky always agree on what time it is.
+const pU={uT:U.uT,uTod:U.uTod,uDpr:{value:dpr},uK:{value:1}};
+const pts=new THREE.Points(g,new THREE.ShaderMaterial({vertexShader:VS_P,fragmentShader:FS_P,uniforms:pU,transparent:true,depthTest:false,depthWrite:false}));
+pts.frustumCulled=false;scene.add(pts);
+
+
+// RESIZE: keeps the canvas and the shader's idea of screen size in sync with the window. Runs once, then on every resize.
+function size(){
+ const w=innerWidth,hh=innerHeight;
+ // Make the canvas the same size as the window.
+ r.setSize(w,hh,false);
+ // Tell the background shader the real pixel size.
+ U.uR.value.set(w*dpr,hh*dpr);
+ // Scale petal size with window height, but never below .6x or above 1.4x.
+ pU.uK.value=Math.max(.6,Math.min(1.4,hh/900));
+}
+size();addEventListener('resize',size);
+
+
+// ---------- TIME OF DAY ----------
+// The scene shows the visitor's real local time: sunrise around 6:00, sunset around 18:00, night in between.
+// "live" = follow the real clock. If the visitor drags the slider, live turns off so they can preview any hour.
+const clockEl=document.getElementById('tod'),clockOut=document.getElementById('todOut'),liveBtn=document.getElementById('todLive');
+let live=true,target=0,cur=0,lastTheme='',lastLabel='';
+// hourNow() = the current local time as a decimal number of hours, e.g. 17.5 = 5:30 pm.
+function hourNow(){const d=new Date();return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600}
+// elev() = the same sun-height sine wave the shader uses (+1 at noon, 0 at 6:00 and 18:00, -1 at midnight).
+function elev(hr){return Math.sin(((hr-6+24)%24)/12*Math.PI)}
+// When the sun is low the sky is dark, so the page switches its text and panels to the dark colors.
+// The CSS reads the data-theme attribute on <html>. We only touch the page when the value actually changes.
+function applyTheme(hr){
+ const t=elev(hr)<-.1?'dark':'light';
+ if(t!==lastTheme){document.documentElement.setAttribute('data-theme',t);lastTheme=t}
+}
+target=cur=hourNow();U.uTod.value=cur;applyTheme(cur);
+if(clockEl){
+ // Dragging the slider = preview mode. The "Live" button goes back to the real time.
+ clockEl.addEventListener('input',()=>{live=false;target=+clockEl.value;liveBtn.hidden=false});
+ liveBtn.addEventListener('click',()=>{live=true;liveBtn.hidden=true});
+}
+
+// MOUSE: tm = where the pointer is, converted to -1..1 on both axes (y flipped so up is positive).
+const tm={x:0,y:0};
+// On every mouse move: convert pixels to -1..1. This only drives the gentle landscape parallax (hills and sun); petals ignore it.
+addEventListener('pointermove',e=>{tm.x=e.clientX/innerWidth*2-1;tm.y=1-e.clientY/innerHeight*2});
+let sT=0;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const t0=performance.now();
+// ANIMATION LOOP: runs every frame (about 60 times a second).
+// 1) update time  2) ease the mouse values toward the target (the .04 makes it glide, not snap)  3) work out scroll progress  4) draw.
+// requestAnimationFrame schedules the next frame, and pauses when the tab is hidden to save battery.
+function loop(now){
+ // k = time speed. Slowed to 25% if the visitor asked for reduced motion.
+ const k=reduce?.25:1;
+ // uT = seconds since the page loaded. Every shader animation is driven by this one number.
+ U.uT.value=(now-t0)/1000*k;
+ // TIME OF DAY each frame: follow the real clock (or the slider), and move the shown time toward it smoothly.
+ // dl is the shortest way around the 24-hour clock, so going from 23:50 to 00:10 moves forward 20 minutes, not backward a whole day.
+ if(live)target=hourNow();
+ const dl=((target-cur+36)%24)-12;
+ cur=(cur+dl*.06+24)%24;
+ U.uTod.value=cur;applyTheme(cur);
+ if(clockEl){
+  // Update the "hh:mm" label only when it changes, and keep the slider in sync while in live mode.
+  const m=Math.round(cur*60)%1440,txt=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  if(txt!==lastLabel){clockOut.textContent=txt;lastLabel=txt}
+  if(live)clockEl.value=cur;
+ }
+ // Move 4% of the way toward the real mouse position each frame. This easing makes the landscape glide smoothly.
+ U.uM.value.x+=(tm.x-U.uM.value.x)*.04;
+ U.uM.value.y+=(tm.y-U.uM.value.y)*.04;
+ // Scroll progress s: 0 at the top of the page, 1 at the bottom. The shader uses it to lift the hills.
+ const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+ const s=Math.min(1,Math.max(0,scrollY/max));
+ sT+=(s-sT)*.08;U.uS.value=sT;
+ // Draw the scene (background plane, then petals on top), then ask the browser to call loop() again next frame.
+ r.render(scene,cam);
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+
+
+
+<!-- SCREENSHOT VIEWER SCRIPT: switches which screenshot is visible. It runs when you click a tab, press the arrow keys, click the picture, or swipe on a phone. -->
+<script>
+(function(){
+  const imgs=[...document.querySelectorAll('.view img')];
+  const tabs=[...document.querySelectorAll('.tabs button')];
+  const url=document.getElementById('url'),title=document.getElementById('capTitle'),text=document.getElementById('capText');
+  let cur=0;
+  // go(i) shows screenshot number i. The % makes it wrap around: after the last one it goes back to the first.
+  function go(i){
+    cur=(i+tabs.length)%tabs.length;
+    imgs.forEach((im,k)=>im.classList.toggle('on',k===cur));
+    tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===cur);t.tabIndex=k===cur?0:-1});
+    const t=tabs[cur];
+    // Copy the address label and caption out of the tab's data-... attributes.
+    url.textContent=t.dataset.url;title.textContent=t.dataset.title;text.textContent=t.dataset.text;
+    // Scroll only the tab row (not the whole page) so the current tab stays in view.
+    const box=t.parentElement;box.scrollTo({left:t.offsetLeft-box.clientWidth/2+t.clientWidth/2,behavior:'smooth'});
+  }
+  tabs.forEach((t,k)=>t.addEventListener('click',()=>go(k)));
+  // Left and right arrow keys move between tabs when a tab is focused.
+  document.querySelector('.tabs').addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){go(cur+(e.key==='ArrowRight'?1:-1));tabs[cur].focus();e.preventDefault()}
+  });
+  // Click the picture for the next page. Swipe left or right on a touch screen (a drag of more than 40px) for next or previous.
+  const view=document.querySelector('.view');let x0=null;
+  view.addEventListener('click',()=>go(cur+1));
+  view.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+  view.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)go(cur+(dx<0?1:-1));x0=null});
+  go(0);
+})();
+</script>
+</body>
+</html>
