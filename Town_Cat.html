@@ -33,11 +33,11 @@ canvas{display:block;width:100%;aspect-ratio:16/9;touch-action:manipulation}
 <div id="stage"><canvas id="c" aria-label="A pastel village street with a wandering cat"></canvas></div>
 <div class="row">
   <a class="btn" href="index.html" style="text-decoration:none">← Back to portfolio</a>
- <button class="btn" id="play" type="button">▶ Cat vs Mice</button>
+ <button class="btn" id="play" type="button">▶ Cat vs Mice (COMING SOON)</button>
  <div class="clock" role="group" aria-label="Time of day"><output id="out" for="tod">12:00</output><input id="tod" type="range" min="0" max="24" step="0.01" value="12" aria-label="Time of day"><button id="live" type="button" hidden>Live</button></div>
 </div>
 </main>
-<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card"><h2>Cat vs Mice</h2><p>Your game goes here. Put it inside the openGame() function.</p><button class="btn" id="close" type="button">Close</button></div></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card"><h2>Cat vs Mice</h2><p>This minigame is currently unavailable and still under development. Please check back later!</p><button class="btn" id="close" type="button">Close</button></div></div>
 <script>
 (function(){
 const W=960,H=540,cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -145,8 +145,16 @@ const hit=(x,y)=>{const s=sc(cat.y)*32;return Math.abs(x-cat.x)<s*.3&&y>cat.y-s*
 cv.addEventListener('pointermove',e=>{const[x,y]=pos(e);cat.hover=hit(x,y);cv.style.cursor=cat.hover?'pointer':'default'});
 cv.addEventListener('pointerleave',()=>cat.hover=false);
 cv.addEventListener('pointerdown',e=>{const[x,y]=pos(e);if(hit(x,y)&&cat.hop<0){cat.hop=0;cat.say=1.4}});
-function openGame(){location.href='CatMice_Game/index.php'}
-play.onclick=openGame;document.getElementById('close').onclick=()=>document.getElementById('modal').classList.remove('on');
+function openGame() {
+    const modal = document.getElementById('modal');
+    modal.classList.add('on');
+}
+
+play.onclick = openGame;
+
+document.getElementById('close').onclick = () => {
+    document.getElementById('modal').classList.remove('on');
+};
 tod.addEventListener('input',()=>{live=false;target=+tod.value;document.getElementById('live').hidden=false});
 document.getElementById('live').onclick=function(){live=true;this.hidden=true};
 function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=r.width*d;cv.height=r.width*9/16*d;ctx.setTransform(cv.width/W,0,0,cv.width/W,0,0)}
